@@ -12,7 +12,7 @@ metadata:
   annotations:
     org.bstu.github: toxiic-peach
 spec:
-  replicas: 3
+  replicas: 0
   selector:
     matchLabels:
       app: telemetry
