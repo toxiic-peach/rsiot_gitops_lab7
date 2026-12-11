@@ -1,0 +1,25 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: demo-app
+  namespace: argocd
+  labels:
+    org.bstu.course: RSIOT
+    org.bstu.variant: "31"
+    org.bstu.student.id: "230244"
+    org.bstu.slug: 230244-v31
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/toxiic-peach/rsiot_gitops_lab7.git
+    targetRevision: main
+    path: demo-infra
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: demo
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
