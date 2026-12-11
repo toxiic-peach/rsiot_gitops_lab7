@@ -76,6 +76,19 @@ jobs:
             --docker-username='${{ github.actor }}' \
             --docker-password='${{ secrets.GITHUB_TOKEN }}'
 
+      - name: Demo Application (first auto-sync)
+        run: |
+          kubectl apply -f demo-application.yaml
+          for i in $(seq 1 36); do
+            sync=$(kubectl -n argocd get application demo-app -o jsonpath='{.status.sync.status}' 2>/dev/null || true)
+            health=$(kubectl -n argocd get application demo-app -o jsonpath='{.status.health.status}' 2>/dev/null || true)
+            echo "demo sync=$sync health=$health"
+            if [ "$sync" = "Synced" ] && [ "$health" = "Healthy" ]; then break; fi
+            sleep 5
+          done
+          kubectl -n argocd get application demo-app -o wide
+          kubectl -n demo get deployment,pods
+
       - name: Apply telemetry Application and wait for Synced/Healthy
         run: |
           kubectl apply -f src/argocd/application.yaml
@@ -146,11 +159,22 @@ jobs:
           kubectl -n gitops31 get deployment telemetry
           kubectl -n gitops31 get pods
 
+      - name: Service response (release marker)
+        run: |
+          kubectl -n gitops31 port-forward service/telemetry 18080:80 > /tmp/port-forward.log 2>&1 &
+          pf=$!
+          sleep 5
+          curl -s http://127.0.0.1:18080/ | tee response.json
+          echo
+          kill "$pf" || true
+
       - name: Final state
         run: |
           echo "=== application ==="
           kubectl -n argocd get application telemetry -o yaml
           echo "=== workload ==="
           kubectl -n gitops31 get deployment,replicaset,pods,configmap
+          echo "=== image ==="
+          kubectl -n gitops31 get deployment telemetry -o jsonpath='{.spec.template.spec.containers[0].image}'; echo
           echo "=== git history ==="
           git log --format='%H | %an <%ae> | %s' -8
