@@ -34,7 +34,7 @@ spec:
         - name: ghcr-pull
       containers:
         - name: telemetry
-          image: ghcr.io/toxiic-peach/rsiot-telemetry:9339eb5ce4bf81e47fdbbc75845a4f74eb9d09fe
+          image: ghcr.io/toxiic-peach/rsiot-telemetry:5dd5bf8516d3be3e23217bd73807c4ae8621a5ad
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
