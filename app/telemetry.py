@@ -117,7 +117,7 @@ class Handler(BaseHTTPRequestHandler):
             return 200
         if url.path == "/":
             self._send(200, {
-                "service": "telemetry", "version": APP_VERSION, "release": "1.0.0", "pod": POD,
+                "service": "telemetry", "version": APP_VERSION, "release": "1.1.0", "pod": POD,
                 "student_id": STU_ID, "variant": STU_VARIANT,
                 "metric_prefix": METRIC_PREFIX, "fail_rate": FAIL_RATE,
             })

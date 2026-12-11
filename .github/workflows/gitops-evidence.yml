@@ -1,0 +1,156 @@
+name: gitops-evidence
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Show commit history and resolve experiment SHAs
+        run: |
+          echo "=== HEAD ==="
+          git log --format='%H | %an <%ae> | %s' -8
+          echo "BAD_SHA=$(git log --grep='^bad change: scale telemetry to zero$' --format=%H -1)" >> "$GITHUB_ENV"
+          echo "REVERT_SHA=$(git log --grep='^Revert .bad change' --format=%H -1)" >> "$GITHUB_ENV"
+
+      - name: Install kind
+        run: |
+          curl -Lo ./kind https://kind.sigs.k8s.io/dl/v0.33.0/kind-linux-amd64
+          chmod +x ./kind
+          sudo mv ./kind /usr/local/bin/kind
+          kind version
+
+      - name: Create kind cluster
+        run: kind create cluster --name gitops-lab --wait 300s
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+
+      - name: Terraform init / plan / apply
+        working-directory: src/terraform
+        run: |
+          terraform init -input=false
+          terraform plan -input=false -out=tfplan
+          terraform apply -auto-approve -input=false tfplan
+          set +e
+          terraform plan -detailed-exitcode -input=false > plan2.txt 2>&1
+          echo "second_plan_exit=$?"
+          cat plan2.txt
+
+      - name: Terraform drift experiment
+        working-directory: src/terraform
+        run: |
+          kubectl -n gitops31 patch configmap telemetry-config --type merge -p '{"data":{"ALERT_THRESHOLD_C":"99"}}'
+          set +e
+          terraform plan -detailed-exitcode -input=false > drift_plan.txt 2>&1
+          echo "drift_plan_exit=$?"
+          cat drift_plan.txt
+          terraform apply -auto-approve -input=false > drift_apply.txt 2>&1
+          cat drift_apply.txt
+          kubectl -n gitops31 get configmap telemetry-config -o jsonpath='{.data.ALERT_THRESHOLD_C}'; echo
+
+      - name: Install Argo CD
+        run: |
+          kubectl create namespace argocd
+          kubectl apply -n argocd --server-side --force-conflicts -f https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.6/manifests/install.yaml
+          kubectl -n argocd rollout status deployment/argocd-server --timeout=900s
+          kubectl -n argocd get pods
+
+      - name: Create GHCR pull secret
+        run: |
+          kubectl -n gitops31 create secret docker-registry ghcr-pull \
+            --docker-server=ghcr.io \
+            --docker-username='${{ github.actor }}' \
+            --docker-password='${{ secrets.GITHUB_TOKEN }}'
+
+      - name: Apply telemetry Application and wait for Synced/Healthy
+        run: |
+          kubectl apply -f src/argocd/application.yaml
+          for i in $(seq 1 60); do
+            sync=$(kubectl -n argocd get application telemetry -o jsonpath='{.status.sync.status}' 2>/dev/null || true)
+            health=$(kubectl -n argocd get application telemetry -o jsonpath='{.status.health.status}' 2>/dev/null || true)
+            echo "sync=$sync health=$health ($(date -u +%H:%M:%S))"
+            if [ "$sync" = "Synced" ] && [ "$health" = "Healthy" ]; then
+              break
+            fi
+            sleep 10
+          done
+          kubectl -n argocd get application telemetry -o wide
+          kubectl -n gitops31 get deployment,replicaset,pods,configmap
+
+      - name: Self-heal experiment (delete Deployment by hand)
+        run: |
+          echo "=== BEFORE ==="
+          kubectl -n gitops31 get deployment telemetry
+          kubectl -n gitops31 delete deployment telemetry
+          echo "deleted at $(date -u +%H:%M:%S)"
+          for i in $(seq 1 36); do
+            if kubectl -n gitops31 get deployment telemetry >/dev/null 2>&1; then
+              ready=$(kubectl -n gitops31 get deployment telemetry -o jsonpath='{.status.readyReplicas}' 2>/dev/null || echo 0)
+              echo "recreated, ready=$ready at $(date -u +%H:%M:%S)"
+              if [ "$ready" = "3" ]; then break; fi
+            else
+              echo "not recreated yet ($(date -u +%H:%M:%S))"
+            fi
+            sleep 5
+          done
+          echo "=== AFTER ==="
+          kubectl -n gitops31 get deployment telemetry
+          kubectl -n gitops31 get pods
+
+      - name: Git revert experiment (bad commit -> revert commit)
+        run: |
+          echo "BAD_SHA=$BAD_SHA"
+          echo "REVERT_SHA=$REVERT_SHA"
+          echo "=== bad release: scale to zero ==="
+          kubectl -n argocd patch application telemetry --type merge \
+            -p "{\"spec\":{\"source\":{\"targetRevision\":\"$BAD_SHA\"}}}"
+          kubectl -n argocd annotate application telemetry argocd.argoproj.io/refresh=hard --overwrite
+          for i in $(seq 1 36); do
+            sync=$(kubectl -n argocd get application telemetry -o jsonpath='{.status.sync.status}' 2>/dev/null || true)
+            rev=$(kubectl -n argocd get application telemetry -o jsonpath='{.status.sync.revision}' 2>/dev/null || true)
+            replicas=$(kubectl -n gitops31 get deployment telemetry -o jsonpath='{.spec.replicas}' 2>/dev/null || echo '?')
+            echo "sync=$sync revision=${rev:0:7} replicas=$replicas"
+            if [ "$sync" = "Synced" ] && [ "$replicas" = "0" ]; then break; fi
+            sleep 5
+          done
+          kubectl -n gitops31 get deployment telemetry
+          kubectl -n gitops31 get pods
+
+          echo "=== git revert: back to 3 replicas ==="
+          kubectl -n argocd patch application telemetry --type merge \
+            -p "{\"spec\":{\"source\":{\"targetRevision\":\"$REVERT_SHA\"}}}"
+          kubectl -n argocd annotate application telemetry argocd.argoproj.io/refresh=hard --overwrite
+          for i in $(seq 1 60); do
+            sync=$(kubectl -n argocd get application telemetry -o jsonpath='{.status.sync.status}' 2>/dev/null || true)
+            health=$(kubectl -n argocd get application telemetry -o jsonpath='{.status.health.status}' 2>/dev/null || true)
+            rev=$(kubectl -n argocd get application telemetry -o jsonpath='{.status.sync.revision}' 2>/dev/null || true)
+            ready=$(kubectl -n gitops31 get deployment telemetry -o jsonpath='{.status.readyReplicas}' 2>/dev/null || echo 0)
+            echo "sync=$sync health=$health revision=${rev:0:7} ready=$ready"
+            if [ "$sync" = "Synced" ] && [ "$health" = "Healthy" ] && [ "$ready" = "3" ]; then break; fi
+            sleep 5
+          done
+          kubectl -n gitops31 get deployment telemetry
+          kubectl -n gitops31 get pods
+
+      - name: Final state
+        run: |
+          echo "=== application ==="
+          kubectl -n argocd get application telemetry -o yaml
+          echo "=== workload ==="
+          kubectl -n gitops31 get deployment,replicaset,pods,configmap
+          echo "=== git history ==="
+          git log --format='%H | %an <%ae> | %s' -8

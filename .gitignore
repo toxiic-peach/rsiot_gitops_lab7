@@ -4,3 +4,6 @@
 crash.log
 crash.*.log
 *.tfplan
+__pycache__/
+*.py[cod]
+.pytest_cache/

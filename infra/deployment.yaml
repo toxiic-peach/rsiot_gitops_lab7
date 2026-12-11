@@ -30,6 +30,8 @@ spec:
         org.bstu.student.id: "230244"
         org.bstu.slug: 230244-v31
     spec:
+      imagePullSecrets:
+        - name: ghcr-pull
       containers:
         - name: telemetry
           image: ghcr.io/toxiic-peach/rsiot-telemetry:9339eb5ce4bf81e47fdbbc75845a4f74eb9d09fe
