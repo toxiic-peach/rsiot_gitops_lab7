@@ -32,7 +32,7 @@ spec:
     spec:
       containers:
         - name: telemetry
-          image: ghcr.io/toxiic-peach/rsiot-telemetry:bootstrap
+          image: ghcr.io/toxiic-peach/rsiot-telemetry:9339eb5ce4bf81e47fdbbc75845a4f74eb9d09fe
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
