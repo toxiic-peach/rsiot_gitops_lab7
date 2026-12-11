@@ -1,0 +1,8 @@
+Drift apply (run 48844976657).
+
+kubernetes_config_map.telemetry: Modifying... [id=gitops31/telemetry-config]
+kubernetes_config_map.telemetry: Modifications complete after 0s [id=gitops31/telemetry-config]
+
+Apply complete! Resources: 0 added, 1 changed, 0 destroyed.
+
+ALERT_THRESHOLD_C = 30

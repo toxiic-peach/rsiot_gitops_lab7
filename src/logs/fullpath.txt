@@ -1,0 +1,24 @@
+Полный путь коммита (run 48844976657, workflow gitops-evidence).
+
+1. Коммит с изменением кода:
+   5dd5bf8516d3be3e23217bd73807c4ae8621a5ad | toxiic-peach | feat: release 1.1.0 marker, GHCR pull secret and GitOps evidence workflow
+
+2. Workflow CI:
+   https://github.com/toxiic-peach/rsiot_gitops_lab7/actions/runs/48844094469
+   event=push, actor=toxiic-peach, conclusion=success
+   образ: ghcr.io/toxiic-peach/rsiot-telemetry:5dd5bf8516d3be3e23217bd73807c4ae8621a5ad
+
+3. Коммит бота с бампом тега:
+   72991e3e93c05d3a038aee8638ea33ca28ab6b55 | github-actions[bot] | ci: bump telemetry image to 5dd5bf8516d3be3e23217bd73807c4ae8621a5ad
+
+4. Argo CD после git revert:
+   NAME        SYNC STATUS   HEALTH STATUS   REVISION
+   telemetry   Synced        Healthy         58466f729cbb665ad6980afb796428b1af461c7d
+   deployment.apps/telemetry   3/3   3   3
+
+5. Ответ сервиса (без ручного kubectl apply):
+   {"service": "telemetry", "version": "1.0.0", "release": "1.1.0", "pod": "telemetry-6c4cc986b8-fnh7b",
+    "student_id": "230244", "variant": "31", "metric_prefix": "web31_", "fail_rate": 0.0}
+
+6. Демо-приложение (первый автосинк):
+   demo sync=Synced health=Healthy

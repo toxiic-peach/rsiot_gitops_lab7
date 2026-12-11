@@ -1,0 +1,17 @@
+Drift plan (run 48844976657).
+
+configmap/telemetry-config patched
+
+Terraform will perform the following actions:
+
+  # kubernetes_config_map.telemetry will be updated in-place
+  ~ resource "kubernetes_config_map" "telemetry" {
+      ~ data = {
+          ~ "ALERT_THRESHOLD_C" = "99" -> "30"
+            # (5 unchanged elements hidden)
+        }
+        id = "gitops31/telemetry-config"
+    }
+
+Plan: 0 to add, 1 to change, 0 to destroy.
+drift_plan_exit=2

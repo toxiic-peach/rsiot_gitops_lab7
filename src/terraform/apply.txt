@@ -1,0 +1,13 @@
+terraform apply (run 48844976657).
+
+kubernetes_namespace.stand: Creating...
+kubernetes_namespace.stand: Creation complete after 0s [id=gitops31]
+kubernetes_config_map.telemetry: Creating...
+kubernetes_config_map.telemetry: Creation complete after 0s [id=gitops31/telemetry-config]
+
+Apply complete! Resources: 2 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+configmap = "telemetry-config"
+namespace = "gitops31"

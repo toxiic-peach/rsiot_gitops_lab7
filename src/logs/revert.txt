@@ -1,0 +1,35 @@
+Workflow: gitops-evidence, run 48844976657.
+
+BAD_SHA=dcfda1bd708770d531e82b5491c2fa75b2b3c3ee  (bad change: scale telemetry to zero)
+REVERT_SHA=58466f729cbb665ad6980afb796428b1af461c7d  (Revert "bad change: scale telemetry to zero")
+
+=== bad release: scale to zero ===
+sync=OutOfSync revision=dcfda1b replicas=3
+sync=Synced revision=dcfda1b replicas=0
+NAME        READY   UP-TO-DATE   AVAILABLE   AGE
+telemetry   0/0     0            0           16s
+NAME                         READY   STATUS        RESTARTS   AGE
+telemetry-6c4cc986b8-6dnd9   1/1     Terminating   0          36s
+telemetry-6c4cc986b8-7pwt8   1/1     Terminating   0          16s
+telemetry-6c4cc986b8-jfr6j   1/1     Terminating   0          16s
+telemetry-6c4cc986b8-m5dp7   1/1     Terminating   0          16s
+telemetry-6c4cc986b8-n258w   1/1     Terminating   0          36s
+telemetry-6c4cc986b8-ntdxl   1/1     Terminating   0          36s
+=== git revert: back to 3 replicas ===
+sync=OutOfSync health=Healthy revision=58466f7 ready=
+sync=Synced health=Progressing revision=58466f7 ready=
+sync=Synced health=Healthy revision=58466f7 ready=3
+NAME        READY   UP-TO-DATE   AVAILABLE   AGE
+telemetry   3/3     3            3           27s
+NAME                         READY   STATUS        RESTARTS   AGE
+telemetry-6c4cc986b8-6dnd9   1/1     Terminating   0          47s
+telemetry-6c4cc986b8-7pwt8   1/1     Terminating   0          27s
+telemetry-6c4cc986b8-fnh7b   1/1     Running       0          10s
+telemetry-6c4cc986b8-jfr6j   1/1     Terminating   0          27s
+telemetry-6c4cc986b8-m5dp7   1/1     Terminating   0          27s
+telemetry-6c4cc986b8-n258w   1/1     Terminating   0          47s
+telemetry-6c4cc986b8-ntdxl   1/1     Terminating   0          47s
+telemetry-6c4cc986b8-sk5nt   1/1     Running       0          10s
+telemetry-6c4cc986b8-zjh72   1/1     Running       0          10s
+
+Плохой коммит dcfda1b синхронизирован Argo CD (replicas=0), затем git revert 58466f7 вернул replicas=3 и состояние Synced / Healthy.

@@ -1,0 +1,22 @@
+Workflow: gitops-evidence, run 48844976657 (workflow_dispatch), runner ubuntu-latest, cluster kind-gitops-lab.
+
+=== BEFORE ===
+NAME        READY   UP-TO-DATE   AVAILABLE   AGE
+telemetry   3/3     3            3           20s
+deployment.apps "telemetry" deleted from gitops31 namespace
+deleted at 18:15:48
+not recreated yet (18:15:48)
+recreated, ready= at 18:15:53
+recreated, ready=3 at 18:15:58
+=== AFTER ===
+NAME        READY   UP-TO-DATE   AVAILABLE   AGE
+telemetry   3/3     3            3           10s
+NAME                         READY   STATUS        RESTARTS   AGE
+telemetry-6c4cc986b8-6dnd9   1/1     Terminating   0          30s
+telemetry-6c4cc986b8-7pwt8   1/1     Running       0          10s
+telemetry-6c4cc986b8-jfr6j   1/1     Running       0          10s
+telemetry-6c4cc986b8-m5dp7   1/1     Running       0          10s
+telemetry-6c4cc986b8-n258w   1/1     Terminating   0          30s
+telemetry-6c4cc986b8-ntdxl   1/1     Terminating   0          30s
+
+Deployment удалён руками в 18:15:48, Argo CD пересоздал его и через 10 секунд все 3 пода снова Running.

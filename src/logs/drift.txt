@@ -1,0 +1,32 @@
+Workflow: gitops-evidence, run 48844976657, Terraform drift experiment.
+
+configmap/telemetry-config patched
+drift_plan_exit=2
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  ~ update in-place
+
+Terraform will perform the following actions:
+
+  # kubernetes_config_map.telemetry will be updated in-place
+  ~ resource "kubernetes_config_map" "telemetry" {
+      ~ data        = {
+          ~ "ALERT_THRESHOLD_C" = "99" -> "30"
+            # (5 unchanged elements hidden)
+        }
+        id          = "gitops31/telemetry-config"
+        # (2 unchanged attributes hidden)
+        # (1 unchanged block hidden)
+    }
+
+Plan: 0 to add, 1 to change, 0 to destroy.
+
+kubernetes_config_map.telemetry: Modifying... [id=gitops31/telemetry-config]
+kubernetes_config_map.telemetry: Modifications complete after 0s [id=gitops31/telemetry-config]
+
+Apply complete! Resources: 0 added, 1 changed, 0 destroyed.
+30
+
+После ручного patch ALERT_THRESHOLD_C=99 Terraform plan показал изменение 99 -> 30 и exit code 2,
+а apply вернул значение 30.

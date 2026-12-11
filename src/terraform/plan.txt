@@ -1,0 +1,54 @@
+Terraform init / plan (run 48844976657).
+
+Initializing provider plugins...
+- Finding hashicorp/kubernetes versions matching "~> 2.30"...
+- Installing hashicorp/kubernetes v2.38.0...
+- Installed hashicorp/kubernetes v2.38.0 (signed by HashiCorp)
+Terraform has been successfully initialized!
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+
+Terraform will perform the following actions:
+
+  # kubernetes_config_map.telemetry will be created
+  + resource "kubernetes_config_map" "telemetry" {
+      + data = {
+          + "ALERT_THRESHOLD_C" = "30"
+          + "APP_PORT"          = "8111"
+          + "APP_REPLICAS"      = "3"
+          + "METRIC_PREFIX"     = "web31_"
+          + "SLO_P95_MS"        = "440"
+          + "SLO_TARGET"        = "99.2"
+        }
+      + metadata {
+          + labels = {
+              + "app.kubernetes.io/name" = "telemetry"
+              + "org.bstu.course"        = "RSIOT"
+              + "org.bstu.slug"          = "230244-v31"
+              + "org.bstu.student.id"    = "230244"
+              + "org.bstu.variant"       = "31"
+            }
+          + name      = "telemetry-config"
+          + namespace = "gitops31"
+        }
+    }
+
+  # kubernetes_namespace.stand will be created
+  + resource "kubernetes_namespace" "stand" {
+      + metadata {
+          + annotations = {
+              + "org.bstu.github" = "toxiic-peach"
+            }
+          + labels = {
+              + "org.bstu.course"     = "RSIOT"
+              + "org.bstu.slug"       = "230244-v31"
+              + "org.bstu.student.id" = "230244"
+              + "org.bstu.variant"    = "31"
+            }
+          + name = "gitops31"
+        }
+    }
+
+Plan: 2 to add, 0 to change, 0 to destroy.
